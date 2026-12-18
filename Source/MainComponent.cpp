@@ -792,46 +792,54 @@ void MainComponent::paint (Graphics& g)
 void MainComponent::resized()
 {
     auto r = getLocalBounds();
+    const bool compact = getWidth() < 1400 || getHeight() < 860;   // smaller laptop screens
+    const int sideW = compact ? 210 : 250;
+
     auto top = r.removeFromTop (96).reduced (12, 8);
-    top.removeFromLeft (250);
+    top.removeFromLeft (compact ? 205 : 250);
 
     auto row1 = top.removeFromTop (38);
     rewindBtn.setBounds (row1.removeFromLeft (44).reduced (2));
-    playBtn.setBounds (row1.removeFromLeft (80).reduced (2));
-    stopBtn.setBounds (row1.removeFromLeft (80).reduced (2));
-    timeLabel.setBounds (row1.removeFromLeft (190));
-    songLabel.setBounds (row1.removeFromRight (280));
+    playBtn.setBounds (row1.removeFromLeft (compact ? 66 : 80).reduced (2));
+    stopBtn.setBounds (row1.removeFromLeft (compact ? 66 : 80).reduced (2));
+    timeLabel.setBounds (row1.removeFromLeft (compact ? 170 : 190));
+    songLabel.setBounds (row1.removeFromRight (compact ? 180 : 280));
     position.setBounds (row1.reduced (8, 6));
 
+    // second row: shrink every control evenly when the window is narrow
     top.removeFromTop (6);
     auto row2 = top.removeFromTop (30);
-    for (auto* b : { &saveBtn, &openBtn, &scanBtn, &audioBtn })
-        b->setBounds (row2.removeFromLeft (118).reduced (2, 0));
-    row2.removeFromLeft (14);
-    renderBtn.setBounds (row2.removeFromLeft (170).reduced (2, 0));
-    checkBtn.setBounds (row2.removeFromLeft (128).reduced (2, 0));
-    row2.removeFromLeft (10);
-    autoMaster.setBounds (row2.removeFromLeft (200));
-    atmosMode.setBounds (row2.removeFromLeft (120));
+    const int widths[] = { 118, 118, 118, 118, 14, 170, 128, 10, 200, 120 };
+    int total = 0;
+    for (auto w : widths) total += w;
+    const float k = jmin (1.0f, (float) row2.getWidth() / (float) total);
+    Component* items[] = { &saveBtn, &openBtn, &scanBtn, &audioBtn, nullptr, &renderBtn, &checkBtn, nullptr, &autoMaster, &atmosMode };
+    for (int i = 0; i < 10; ++i)
+    {
+        auto cell = row2.removeFromLeft (roundToInt (widths[i] * k));
+        if (items[i] != nullptr)
+            items[i]->setBounds (dynamic_cast<Button*> (items[i]) != nullptr && i < 7 ? cell.reduced (2, 0) : cell);
+    }
 
     status.setBounds (r.removeFromBottom (24).reduced (12, 2));
     r.reduce (8, 6);
 
-    hub.setBounds (r.removeFromLeft (250));
+    hub.setBounds (r.removeFromLeft (sideW));
     r.removeFromLeft (8);
 
-    auto bottom = r.removeFromBottom (190);
+    auto bottom = r.removeFromBottom (jlimit (150, 190, getHeight() / 5));
     loudnessPanel.setBounds (bottom.removeFromRight (jmin (560, bottom.getWidth() / 2)));
     bottom.removeFromRight (8);
     channelPanel.setBounds (bottom);
     r.removeFromBottom (8);
 
-    master.setBounds (r.removeFromRight (190));
+    master.setBounds (r.removeFromRight (compact ? 170 : 190));
     r.removeFromRight (8);
     mixerView.setBounds (r);
 
-    const int stripW = 104;
-    stripHolder.setSize (jmax (r.getWidth(), stripW * (int) strips.size()), r.getHeight() - (strips.size() * stripW > (size_t) r.getWidth() ? 10 : 0));
+    const int stripW = compact ? 96 : 104;
+    const bool needsScroll = stripW * (int) strips.size() > r.getWidth();
+    stripHolder.setSize (jmax (r.getWidth(), stripW * (int) strips.size()), r.getHeight() - (needsScroll ? 10 : 0));
     for (auto& s : strips)
         s->setBounds (s->index * stripW, 0, stripW, stripHolder.getHeight());
 }

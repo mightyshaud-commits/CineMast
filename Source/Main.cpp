@@ -39,9 +39,16 @@ public:
             setUsingNativeTitleBar (true);
             setContentOwned (new MainComponent (props), true);
             setResizable (true, true);
-            setResizeLimits (1200, 780, 4000, 3000);
-            centreWithSize (getWidth(), getHeight());
+            setResizeLimits (1000, 600, 6000, 4000);
+
+            // Fit the screen CineMast opens on: maximise on smaller laptop screens
+            auto area = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay()->userArea;
+            const int w = juce::jmin (1440, area.getWidth() - 40);
+            const int h = juce::jmin (900, area.getHeight() - 60);
+            centreWithSize (w, h);
             setVisible (true);
+            if (area.getWidth() < 1500 || area.getHeight() < 960)
+                setFullScreen (true);
         }
         void closeButtonPressed() override { juce::JUCEApplication::getInstance()->systemRequestedQuit(); }
     };
