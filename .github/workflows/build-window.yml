@@ -1,0 +1,45 @@
+name: Build CineMast (Windows)
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -B build -A x64
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          $exe = Get-ChildItem -Path build -Recurse -Filter CineMast.exe | Where-Object { $_.FullName -match 'Release' } | Select-Object -First 1
+          if (-not $exe) { throw "CineMast.exe was not built" }
+          Copy-Item $exe.FullName dist/
+          Copy-Item README.md dist/
+          Compress-Archive -Path dist/* -DestinationPath CineMast-Windows.zip -Force
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CineMast-Windows
+          path: CineMast-Windows.zip
+
+      - name: Publish release (easy download link)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: CineMast build ${{ github.run_number }}
+          files: CineMast-Windows.zip
+          make_latest: true
