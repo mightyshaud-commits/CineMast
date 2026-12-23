@@ -185,6 +185,8 @@ private:
     std::function<void()> closeCb;
 };
 
+class AtmosAssistantComponent;
+
 //==============================================================================
 class MainComponent : public juce::Component, private juce::Timer, private juce::ChangeListener
 {
@@ -219,7 +221,7 @@ private:
 
     std::map<juce::uint32, std::unique_ptr<PluginWindow>> pluginWindows;
     std::unique_ptr<juce::FileChooser> chooser;
-    std::unique_ptr<juce::DocumentWindow> scanWindow;
+    std::unique_ptr<juce::DocumentWindow> scanWindow, atmosWindow;
     std::unique_ptr<juce::XmlElement> pendingSession;
     int selectedTrack = -1;
     bool limiterWasOn = true;
@@ -242,6 +244,10 @@ private:
     void showAudioSettings();
     void renderStereoMaster();
     void deliveryCheck();
+    juce::String deliveryReport (const juce::File&);
+    void openAtmosAssistant();
+    void closeAtmosAssistant();
+    friend class AtmosAssistantComponent;
     void setAtmosMode (bool on);
     void updateTransportButtons();
     juce::File mastersFolderForSong() const;
